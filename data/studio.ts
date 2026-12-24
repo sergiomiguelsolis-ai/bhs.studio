@@ -299,24 +299,30 @@ export const serviceDial: { eyebrow: string; hint: string; items: ServiceItem[] 
   ],
 };
 
-/** (04) Catálogo de beats. Llena nombre, género, BPM, tono y el MP3 de vista previa en /public/audio/beats. */
-export type Beat = { name: string; genre: string; bpm: number | null; key: string | null; price: number; audio: string | null; mood: string; cover: string };
+/** (04) Catálogo de beats. MP3 de vista previa (60 s) en /public/audio/beats. */
+export type Beat = {
+  name: string;
+  genre: string;
+  /** Artista de referencia ("type beat") */
+  ref: string;
+  bpm: number | null;
+  key: string | null;
+  /** null = todavía sin precio fijo: se muestra el rango del servicio */
+  price: number | null;
+  audio: string | null;
+  cover: string;
+};
 export const beats = {
   eyebrow: 'CATÁLOGO · BEACH HOUSE STUDIO',
   headline: 'Escoge tu beat.',
-  intro: 'Toca ▶ para escuchar. Toca LO QUIERO para apartarlo por WhatsApp.',
-  genres: ['Todos', 'Trap', 'Corridos', 'Reggaetón', 'R&B', 'Rap'],
+  intro: 'Desliza los discos para escoger. Toca ▶ para escuchar y LO QUIERO para apartarlo por WhatsApp.',
+  priceRange: '$500 – $1,000',
   items: [
-    { name: '[Beat 01]', genre: 'Trap', bpm: null, key: null, price: 1000, audio: null, mood: '[Oscuro]' , cover: 'images/galeria/sala-produccion.jpg' },
-    { name: '[Beat 02]', genre: 'Corridos', bpm: null, key: null, price: 500, audio: null, mood: '[Bélico]' , cover: 'images/galeria/productor-teclado.jpg' },
-    { name: '[Beat 03]', genre: 'Reggaetón', bpm: null, key: null, price: 500, audio: null, mood: '[Perreo]' , cover: 'images/galeria/cabina-voz.jpg' },
-    { name: '[Beat 04]', genre: 'R&B', bpm: null, key: null, price: 1000, audio: null, mood: '[Romántico]' , cover: 'images/galeria/cabina-grabando.jpg' },
-    { name: '[Beat 05]', genre: 'Rap', bpm: null, key: null, price: 500, audio: null, mood: '[Boom bap]' , cover: 'images/galeria/controlador.jpg' },
-    { name: '[Beat 06]', genre: 'Trap', bpm: null, key: null, price: 500, audio: null, mood: '[Melódico]' , cover: 'images/galeria/vidrio-control.jpg' },
-    { name: '[Beat 07]', genre: 'Corridos', bpm: null, key: null, price: 1000, audio: null, mood: '[Tumbado]' , cover: 'images/galeria/cabina-audifonos.jpg' },
-    { name: '[Beat 08]', genre: 'Reggaetón', bpm: null, key: null, price: 1000, audio: null, mood: '[Dembow]' , cover: 'images/galeria/productor-beat.jpg' },
-    { name: '[Beat 09]', genre: 'R&B', bpm: null, key: null, price: 500, audio: null, mood: '[Chill]' , cover: 'images/galeria/cabina-voz.jpg' },
-    { name: '[Beat 10]', genre: 'Rap', bpm: null, key: null, price: 1000, audio: null, mood: '[Agresivo]' , cover: 'images/galeria/sala-produccion.jpg' },
+    { name: 'Stpid', genre: 'West Coast Trap', ref: 'Shoreline Mafia type beat', bpm: null, key: null, price: null, audio: 'audio/beats/stpid.mp3', cover: 'images/galeria/sala-produccion.jpg' },
+    { name: 'Breakdown', genre: 'West Coast Trap', ref: 'Shoreline Mafia type beat', bpm: null, key: null, price: null, audio: 'audio/beats/breakdown.mp3', cover: 'images/galeria/productor-teclado.jpg' },
+    { name: 'Under', genre: 'West Coast Trap', ref: 'OhGeesy type beat', bpm: null, key: null, price: null, audio: 'audio/beats/under.mp3', cover: 'images/galeria/controlador.jpg' },
+    { name: '[Nombre del beat]', genre: 'Trap Latino', ref: 'Bryant Myers x Myke Towers type beat', bpm: null, key: null, price: null, audio: 'audio/beats/myers-towers.mp3', cover: 'images/galeria/cabina-voz.jpg' },
+    { name: 'West Coast', genre: 'West Coast Trap', ref: 'Shoreline Mafia type beat', bpm: null, key: null, price: null, audio: 'audio/beats/west-coast.mp3', cover: 'images/galeria/cabina-audifonos.jpg' },
   ] satisfies Beat[],
   note: 'Precios en MXN. [Explica qué incluye cada precio: p. ej. $500 uso no exclusivo, $1,000 exclusivo].',
   cta: 'LO QUIERO →',

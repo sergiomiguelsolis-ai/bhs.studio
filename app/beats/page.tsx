@@ -2,7 +2,6 @@ import type { Metadata } from 'next';
 import SmoothScroll from '@/components/ui/SmoothScroll';
 import Cursor from '@/components/ui/Cursor';
 import Grain from '@/components/ui/Grain';
-import WaveBackground from '@/components/ui/WaveBackground';
 import Beats from '@/components/sections/Beats';
 
 export const metadata: Metadata = {
@@ -15,8 +14,7 @@ export default function BeatsPage() {
   return (
     <>
       <SmoothScroll />
-      <WaveBackground />
-      <main className="relative z-[1] min-h-[100svh]">
+      <main className="relative z-[1] min-h-[100svh] bg-black">
         <Beats />
       </main>
       <Cursor />
