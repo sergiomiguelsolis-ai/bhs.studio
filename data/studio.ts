@@ -215,6 +215,7 @@ export const testimonials = {
     { quote: 'En Beach House grabé justo como quería sonar. Calidad, buena vibra y resultados pro. Recomendado al 100.', name: 'Esele Fonzy', project: 'ARTISTA · #BHS' },
     { quote: 'En beach house grabe mi primer disco desde el primer momento el productor me ayudó a cómo cantar a cómo entonar , aprendí mucho de él es una persona que siempre está dispuesto a compartir su sabiduría, de los mejores en Ensenada', name: 'Sayblack', project: 'ARTISTA · #BHS' },
     { quote: 'Me encanta ir a Beach House. Durante mucho tiempo estuve buscando un estudio donde realmente pudiera disfrutar el proceso de hacer música, hasta que encontré este lugar tan especial que hoy considero mi segunda casa. Recorro cientos de kilómetros para grabar mi música, pero créanme, si mañana Beach House se mudara a Francia, hasta allá iría. Y no se diga el productor me siento privilegiado de poder llamarlo “Amigo” ❤️', name: '3LEIBY', project: 'ARTISTA · #BHS' },
+    { quote: 'Beach House fue mi primer studio cuando regresé a Ensenada y decidí tomar enserio mi carrera musical, pude conocer a Sergio Solís y trabajar con él, me di cuenta del nivel en producción que tiene 🎶⚡ y hasta el día de hoy seguimos colaborando. A todo aquel que busque tomar su carrera enserio, Beach House es de las mejores opciones en todo 646 área.', name: 'Tavoo OC', project: 'ARTISTA · #BHS' },
   ],
 };
 
