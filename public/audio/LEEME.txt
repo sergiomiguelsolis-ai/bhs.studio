@@ -1,0 +1,1 @@
+Coloca aquí los MP3 de vista previa (10–15 s, 128 kbps) y escribe su ruta en data/studio.ts → projects[].audio

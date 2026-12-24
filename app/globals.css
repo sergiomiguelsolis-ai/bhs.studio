@@ -1,0 +1,189 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --paper: #e9e7e2;
+  --ink: #0b0b0b;
+  --night: #0a0a0a;
+  --red: #e1121b;
+  --red-deep: #9e0a10;
+  --chrome: linear-gradient(135deg, #f5f5f5, #9a9a9a 40%, #e6e6e6 60%, #6b6b6b);
+  --iridescent: linear-gradient(120deg, #f2d4d4, #d9e8f0, #efe6c8, #e0d0ee);
+}
+
+html {
+  background: var(--night);
+  color: #ededed;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+body {
+  background: var(--night);
+  font-family: Inter, system-ui, sans-serif;
+  overflow-x: clip;
+}
+::selection {
+  background: var(--red);
+  color: var(--paper);
+}
+html.has-cursor,
+html.has-cursor * {
+  cursor: none !important;
+}
+
+/* Etiquetas, nav y botones */
+.mono {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  line-height: 1.4;
+}
+
+/* Film grain */
+.grain {
+  opacity: 0.05;
+  overflow: hidden;
+}
+.grain svg {
+  position: absolute;
+  inset: -50%;
+  animation: grain 0.8s steps(4) infinite;
+}
+@keyframes grain {
+  0% { transform: translate(0, 0); }
+  25% { transform: translate(-6%, 4%); }
+  50% { transform: translate(4%, -6%); }
+  75% { transform: translate(-3%, -2%); }
+  100% { transform: translate(0, 0); }
+}
+
+/* Letras de globo de foil rojo */
+.foil-red {
+  background: linear-gradient(172deg, #ffb3b7 0%, #ff3b45 18%, #e1121b 34%, #8a070c 52%, #ff5a61 66%, #c10f17 80%, #5c0307 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0.02em 0 rgba(255, 255, 255, 0.25)) drop-shadow(0 0.04em 0.04em rgba(0, 0, 0, 0.6));
+  transform-origin: 50% 60%;
+}
+
+/* Wordmark final: degradados rojos en movimiento */
+.foil-red-flow {
+  background-image: linear-gradient(115deg, #5c0307 0%, #e1121b 14%, #ff6b72 24%, #e1121b 36%, #9e0a10 50%, #ff3b45 64%, #c10f17 78%, #ff8a8f 88%, #5c0307 100%);
+  background-size: 300% 100%;
+  background-repeat: repeat;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+  animation: iri 8s linear infinite;
+}
+
+/* Letras iridiscentes / holográficas (reservado) */
+.foil-iridescent {
+  background-image: linear-gradient(115deg, #f2d4d4 0%, #ffffff 12%, #d9e8f0 25%, #efe6c8 42%, #e0d0ee 58%, #ffffff 70%, #bfc7d6 85%, #f2d4d4 100%);
+  background-size: 300% 100%;
+  background-repeat: repeat;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+  animation: iri 8s linear infinite;
+}
+.ft-tilt {
+  filter: drop-shadow(0 0.03em 0.03em rgba(0, 0, 0, 0.6)) drop-shadow(0 -0.006em 0 rgba(255, 140, 145, 0.45));
+}
+@keyframes iri {
+  to { background-position: 300% 0; }
+}
+
+.balloon {
+  background: radial-gradient(circle at 35% 30%, #ff9aa0, #e1121b 45%, #6b0408);
+  box-shadow: 0 4px 8px rgba(225, 18, 27, 0.35);
+}
+
+.blink { animation: blink 1.2s steps(2) infinite; }
+@keyframes blink { 50% { opacity: 0.15; } }
+
+.caret { animation: blink 1s steps(2) infinite; }
+
+.eq-bar { animation: eq 0.9s ease-in-out infinite alternate; }
+@keyframes eq { from { height: 3px; } to { height: 12px; } }
+
+.wave-bar { animation: wave 0.9s ease-in-out infinite alternate; transform-origin: center; }
+@keyframes wave { from { transform: scaleY(0.25); } to { transform: scaleY(1); } }
+
+.float-y { animation: floaty 3s ease-in-out infinite alternate; }
+@keyframes floaty { from { transform: translateY(-6px) rotate(-6deg); } to { transform: translateY(6px) rotate(6deg); } }
+
+.stripes {
+  background: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.06) 0 2px, transparent 2px 14px);
+}
+
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { scrollbar-width: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .echo-ghost, .odo-ghost, .hero-ink, .hero-echo-1, .hero-echo-2 { display: none !important; }
+  .grain svg, .foil-iridescent, .foil-red-flow, .wave-bar, .eq-bar, .float-y { animation: none !important; }
+}
+
+/* Portada tipográfica cuando no hay portada de Spotify */
+.cover-fallback {
+  background: radial-gradient(120% 90% at 20% 15%, #ff5a61 0%, #e1121b 35%, #9e0a10 70%, #3a0204 100%);
+}
+
+/* Proyecto destacado: escena sticky; la altura extra es el recorrido del scroll */
+.fc-section {
+  height: 420svh; /* 320svh de animación + 100svh en los que la sección siguiente sube encima */
+}
+/* La sección que sigue a JUGADOR sube encimándose sobre la escena fija */
+@media (prefers-reduced-motion: no-preference) {
+  .fc-next {
+    margin-top: -100svh;
+    background: var(--night);
+    border-radius: 32px 32px 0 0;
+    box-shadow: 0 -30px 80px rgba(0, 0, 0, 0.7);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fc-section {
+    height: auto;
+  }
+}
+
+/* Hero → Manifiesto: recorrido del zoom tipográfico.
+   El manifiesto se sube 100svh para quedar justo detrás del Hero fijo al final del recorrido. */
+@media (prefers-reduced-motion: no-preference) {
+  .hero-track {
+    height: 320svh;
+  }
+  .mf-overlap {
+    margin-top: -100svh;
+  }
+}
+
+/* (03) Servicios: letrero LED */
+.led-seg { stroke: rgba(225, 18, 27, 0.14); stroke-width: 3.2; stroke-linecap: round; transition: stroke 0.25s ease, filter 0.25s ease; }
+.led-seg.on { stroke: #ff2a33; filter: drop-shadow(0 0 2.5px rgba(255, 42, 51, 0.9)); }
+.led-dot { fill: rgba(225, 18, 27, 0.09); transition: fill 0.35s ease, filter 0.35s ease; }
+.led-dot.on { fill: #ff3b44; filter: drop-shadow(0 0 1.6px rgba(255, 42, 51, 0.95)); }
+.led-text { color: #ff3b44; text-shadow: 0 0 6px rgba(255, 42, 51, 0.65), 0 0 26px rgba(225, 18, 27, 0.45); }
+.led-chip { box-shadow: 0 0 18px rgba(225, 18, 27, 0.55); }
+@media (prefers-reduced-motion: reduce) { .led-dot, .led-seg { transition: none; } }
+.sl-mask { -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 14%, #000 86%, transparent 100%); mask-image: linear-gradient(to bottom, transparent 0, #000 14%, #000 86%, transparent 100%); }
+
+/* Catálogo de beats: cajas de CD del hero */
+.bt-shelf { position: relative; perspective: 1100px; transform-style: preserve-3d; display: flex; align-items: center; justify-content: center; }
+.bt-case { position: absolute; height: 78%; aspect-ratio: 1; border-radius: 4px; border: 1px solid rgba(255,255,255,.35); box-shadow: 0 30px 60px rgba(0,0,0,.7), inset 0 0 0 6px rgba(255,255,255,.06); padding: 6px 6px 6px 14px; background: rgba(255,255,255,.04); -webkit-box-reflect: below 10px linear-gradient(transparent 65%, rgba(255,255,255,.18)); }
+.bt-case::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 10px; background: linear-gradient(90deg, rgba(255,255,255,.25), rgba(255,255,255,.05)); border-right: 1px solid rgba(255,255,255,.25); }
+.bt-gloss { position: absolute; inset: 0; background: linear-gradient(120deg, rgba(255,255,255,.28) 0%, rgba(255,255,255,0) 32%, rgba(255,255,255,0) 70%, rgba(255,255,255,.12) 100%); pointer-events: none; }
