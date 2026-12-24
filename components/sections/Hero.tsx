@@ -4,6 +4,8 @@ import { gsap, ScrollTrigger, EASE, prefersReducedMotion, isMobile } from '@/lib
 import { brand, hero, nav } from '@/data/studio';
 import { whatsappLink } from '@/lib/whatsapp';
 import { bestZoomTarget } from '@/lib/solidPoint';
+import { InkGL, MAX_BLOBS, MAX_STRANDS, MAX_DROPS, MAX_LETTERS, type InkFrame } from '@/lib/inkGL';
+import { heroCover } from '@/lib/heroCover';
 
 /**
  * HERO — tarjeta hueso con el wordmark gigante.
@@ -19,6 +21,8 @@ export default function Hero() {
   const measure = useRef<HTMLDivElement>(null);
   const ink = useRef<SVGSVGElement>(null);
   const clip = useRef<SVGClipPathElement>(null);
+  const glCanvas = useRef<HTMLCanvasElement>(null);
+  const redLayer = useRef<HTMLDivElement>(null);
   const [fontSize, setFontSize] = useState<number | null>(null);
   const [twoLines, setTwoLines] = useState(false);
 
@@ -57,6 +61,7 @@ export default function Hero() {
         gsap.from('.hero-fade', { opacity: 0, duration: 0.8, stagger: 0.05 });
         return;
       }
+      heroCover.active = true;
       const tl = gsap.timeline({ delay: 0.15 });
       tl.from('.hero-letter', { scaleY: 0.6, opacity: 0, transformOrigin: '50% 100%', duration: 1.4, ease: EASE.inflate, stagger: 0.05 })
         .from('.hero-fade', { y: 14, opacity: 0, duration: 1, ease: 'expo.out', stagger: 0.06 }, 0.3)
@@ -93,6 +98,7 @@ export default function Hero() {
             scrub: 0.6,
             invalidateOnRefresh: true,
             onRefreshInit: measureTarget,
+            onUpdate: (st) => (heroCover.progress = st.progress),
           },
         })
         // 0–20 %: lo periférico se va
@@ -125,7 +131,10 @@ export default function Hero() {
           },
         );
     }, section);
-    return () => ctx.revert();
+    return () => {
+      heroCover.active = false;
+      ctx.revert();
+    };
   }, []);
 
   // ---------- Mancha de tinta + gotas (loop ~3 s) ----------
@@ -135,6 +144,54 @@ export default function Hero() {
     const svg = ink.current;
     const cp = clip.current;
     if (!b || !svg || !cp) return;
+
+    // ---- Render en GPU (WebGL). Si no hay WebGL se usa el SVG de siempre.
+    const card = b.closest('.rounded-hero') as HTMLElement | null;
+    let gl = glCanvas.current ? InkGL.create(glCanvas.current) : null;
+    // si el navegador tira el contexto WebGL (p. ej. app en segundo plano), se vuelve al SVG
+    const onLost = (e: Event) => {
+      e.preventDefault();
+      gl = null;
+      svg.style.display = '';
+      if (redLayer.current) redLayer.current.style.display = '';
+    };
+    glCanvas.current?.addEventListener('webglcontextlost', onLost);
+    const frame: InkFrame = {
+      blobs: new Float32Array(MAX_BLOBS * 3),
+      strands: new Float32Array(MAX_STRANDS * 8),
+      drops: new Float32Array(MAX_DROPS * 4),
+      tails: new Float32Array(MAX_DROPS * 4),
+      dropCount: 0,
+      wobble: new Float32Array(MAX_LETTERS * 4),
+    };
+    const wobSeeds = Array.from({ length: MAX_LETTERS }, () => Array.from({ length: 6 }, () => Math.random() * Math.PI * 2));
+    if (gl) {
+      svg.style.display = 'none';
+      if (redLayer.current) redLayer.current.style.display = 'none';
+    }
+    const layoutGL = () => {
+      if (!gl || !card || !glCanvas.current) return;
+      const prev = b.style.transform;
+      b.style.transform = 'none';
+      const br = b.getBoundingClientRect();
+      const cr = card.getBoundingClientRect();
+      b.style.transform = prev;
+      const ox = cr.left - br.left;
+      const oy = cr.top - br.top;
+      Object.assign(glCanvas.current.style, { left: `${ox}px`, top: `${oy}px`, width: `${cr.width}px`, height: `${cr.height}px` });
+      gl.resize(ox, oy, cr.width, cr.height);
+      const h1 = b.querySelector('h1') as HTMLElement;
+      const cs = getComputedStyle(h1);
+      const fs = parseFloat(cs.fontSize);
+      const letters = Array.from(h1.querySelectorAll<HTMLElement>('.hero-letter')).map((el) => ({
+        ch: el.textContent ?? '',
+        x: el.offsetLeft + h1.offsetLeft,
+        y: el.offsetTop + h1.offsetTop,
+        w: el.offsetWidth,
+        h: el.offsetHeight,
+      }));
+      gl.buildLetters(letters, `${cs.fontWeight} ${fs}px ${cs.fontFamily}`, fs);
+    };
 
     const NS = 'http://www.w3.org/2000/svg';
     const blobG = svg.querySelector('.ink-blob') as SVGGElement;
@@ -173,7 +230,7 @@ export default function Hero() {
     type Drop = { x: number; y: number; vx: number; vy: number; r: number; life: number; el: SVGCircleElement; sx: number; sy: number; tr: SVGLineElement };
     const drops: Drop[] = [];
     const mobile = isMobile();
-    const MAX_DROPS = mobile ? 12 : 28;
+    const dropCap = mobile ? 12 : 28;
 
     let w = 0;
     let h = 0;
@@ -181,8 +238,10 @@ export default function Hero() {
       w = b.offsetWidth;
       h = b.offsetHeight;
       svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+      layoutGL();
     };
     size();
+    document.fonts?.ready.then(layoutGL);
     const ro = new ResizeObserver(size);
     ro.observe(b);
 
@@ -244,13 +303,15 @@ export default function Hero() {
     io.observe(b);
 
     const spawn = (x: number, y: number, R: number, dirX: number, dirY: number, speed: number) => {
-      if (drops.length >= MAX_DROPS) return;
+      if (drops.length >= dropCap) return;
       const el = document.createElementNS(NS, 'circle');
       const tr = document.createElementNS(NS, 'line');
-      tr.setAttribute('stroke', '#0B0B0B');
-      tr.setAttribute('stroke-linecap', 'round');
-      dropG.appendChild(tr);
-      dropG.appendChild(el);
+      if (!gl) {
+        tr.setAttribute('stroke', '#0B0B0B');
+        tr.setAttribute('stroke-linecap', 'round');
+        dropG.appendChild(tr);
+        dropG.appendChild(el);
+      }
       const base = Math.atan2(dirY, dirX);
       const ang = base + (Math.random() - 0.5) * 1.4;
       const sp = R * (1.5 + Math.random() * 2.5) + speed * 0.35;
@@ -263,7 +324,7 @@ export default function Hero() {
       raf = requestAnimationFrame(loop);
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
-      if (!visible || !w) return;
+      if (!visible || !w || heroCover.progress > 0.14) return;
       const time = now / 1000;
 
       let goal = 0;
@@ -326,6 +387,12 @@ export default function Hero() {
         const x = tp.x + s.ox * R * 0.55 * (0.8 + 0.25 * Math.sin(time * s.sp + s.ph));
         const y = tp.y + s.oy * R * 0.55 * (0.8 + 0.25 * Math.cos(time * s.sp + s.ph));
         const r = Math.max(0, R * s.r * tailShrink * (0.85 + 0.15 * Math.sin(time * s.sp * 1.3 + s.ph)));
+        if (gl) {
+          frame.blobs[i * 3] = x;
+          frame.blobs[i * 3 + 1] = y;
+          frame.blobs[i * 3 + 2] = r;
+          return;
+        }
         inkEls[i].setAttribute('cx', x.toFixed(1));
         inkEls[i].setAttribute('cy', y.toFixed(1));
         inkEls[i].setAttribute('rx', (r * 1.08).toFixed(1));
@@ -344,8 +411,13 @@ export default function Hero() {
         const y2 = cy + Math.sin(a) * (R + len);
         const mx = cx + Math.cos(a + 0.3) * (R + len * 0.5);
         const my = cy + Math.sin(a + 0.3) * (R + len * 0.5);
+        const sw = (1.5 + 3.5 * stretch) * swell;
+        if (gl) {
+          frame.strands.set([cx, cy, mx, my, x2, y2, sw, 0], i * 8);
+          return;
+        }
         s.setAttribute('d', `M${cx},${cy} Q${mx},${my} ${x2},${y2}`);
-        s.setAttribute('stroke-width', ((1.5 + 3.5 * stretch) * swell).toFixed(1));
+        s.setAttribute('stroke-width', sw.toFixed(1));
       });
 
       // salpicaduras: más gotas cuanto más rápido se mueve
@@ -363,27 +435,60 @@ export default function Hero() {
         d.vy += G * dt;
         d.x += d.vx * dt;
         d.y += d.vy * dt;
-        d.el.setAttribute('cx', d.x.toFixed(1));
-        d.el.setAttribute('cy', d.y.toFixed(1));
-        d.el.setAttribute('r', d.r.toFixed(1));
         const tl = Math.max(0, 1 - d.life * 3);
-        d.tr.setAttribute('x1', (d.x - d.vx * 0.05 * tl).toFixed(1));
-        d.tr.setAttribute('y1', (d.y - d.vy * 0.05 * tl).toFixed(1));
-        d.tr.setAttribute('x2', d.x.toFixed(1));
-        d.tr.setAttribute('y2', d.y.toFixed(1));
-        d.tr.setAttribute('stroke-width', (d.r * 0.7).toFixed(1));
+        if (!gl) {
+          d.el.setAttribute('cx', d.x.toFixed(1));
+          d.el.setAttribute('cy', d.y.toFixed(1));
+          d.el.setAttribute('r', d.r.toFixed(1));
+          d.tr.setAttribute('x1', (d.x - d.vx * 0.05 * tl).toFixed(1));
+          d.tr.setAttribute('y1', (d.y - d.vy * 0.05 * tl).toFixed(1));
+          d.tr.setAttribute('x2', d.x.toFixed(1));
+          d.tr.setAttribute('y2', d.y.toFixed(1));
+          d.tr.setAttribute('stroke-width', (d.r * 0.7).toFixed(1));
+        }
         if (d.life > 1.6 || d.y > h * 1.6) {
           d.el.remove();
           d.tr.remove();
           drops.splice(i, 1);
         }
       }
+      if (gl) {
+        if (presence < 0.01 && drops.length === 0) {
+          gl.clear();
+          return;
+        }
+        frame.dropCount = drops.length;
+        // rectángulo que ocupa la tinta en este cuadro
+        let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+        const grow = (x: number, y: number, r: number) => {
+          if (x - r < x0) x0 = x - r;
+          if (y - r < y0) y0 = y - r;
+          if (x + r > x1) x1 = x + r;
+          if (y + r > y1) y1 = y + r;
+        };
+        for (let i = 0; i < MAX_BLOBS; i++) if (frame.blobs[i * 3 + 2] > 0.5) grow(frame.blobs[i * 3], frame.blobs[i * 3 + 1], frame.blobs[i * 3 + 2] * 1.05 + 14);
+        drops.forEach((d, i) => {
+          grow(d.x, d.y, d.r + 2);
+          grow(d.x - d.vx * 0.05, d.y - d.vy * 0.05, d.r + 2);
+          const tl = Math.max(0, 1 - d.life * 3);
+          frame.drops.set([d.x, d.y, d.r, 0], i * 4);
+          frame.tails.set([d.x - d.vx * 0.05 * tl, d.y - d.vy * 0.05 * tl, d.r * 0.7, 0], i * 4);
+        });
+        // bamboleo de las letras rojas (antes era un tween de GSAP por letra)
+        for (let i = 0; i < MAX_LETTERS; i++) {
+          const q = wobSeeds[i];
+          frame.wobble[i * 4] = 1 + 0.06 * Math.sin(time * (2.6 + q[3]) + q[0]);
+          frame.wobble[i * 4 + 1] = 0.99 + 0.09 * Math.sin(time * (2.2 + q[4]) + q[1]);
+          frame.wobble[i * 4 + 2] = 0.052 * Math.sin(time * (1.9 + q[5]) + q[2]);
+        }
+        gl.draw(frame, 22, [x0, y0, x1, y1]);
+      }
     };
     raf = requestAnimationFrame(loop);
 
     // letras rojas: se inflan, arrugan y desinflan
     const redLetters = b.querySelectorAll<HTMLElement>('.red-letter');
-    const wob = gsap.to(redLetters, {
+    const wob = gl ? null : gsap.to(redLetters, {
       scaleX: () => gsap.utils.random(0.94, 1.06),
       scaleY: () => gsap.utils.random(0.9, 1.08),
       rotation: () => gsap.utils.random(-3, 3),
@@ -405,7 +510,11 @@ export default function Hero() {
       hoverArea.removeEventListener('touchcancel', onTouchEnd);
       ro.disconnect();
       io.disconnect();
-      wob.kill();
+      wob?.kill();
+      gl?.destroy();
+      glCanvas.current?.removeEventListener('webglcontextlost', onLost);
+      svg.style.display = '';
+      if (redLayer.current) redLayer.current.style.display = '';
       drops.forEach((d) => {
         d.el.remove();
         d.tr.remove();
@@ -492,8 +601,12 @@ export default function Hero() {
               <g className="ink-drops" fill="#0B0B0B" />
             </svg>
 
-            {/* Letras de globo rojo dentro de la tinta */}
+            {/* Tinta + letras rojas en GPU (WebGL) */}
+            <canvas ref={glCanvas} className="hero-ink pointer-events-none absolute" aria-hidden />
+
+            {/* Letras de globo rojo dentro de la tinta (respaldo sin WebGL) */}
             <div
+              ref={redLayer}
               className="hero-ink pointer-events-none absolute inset-0 font-display leading-[0.82] tracking-[-0.04em]"
               style={{ clipPath: 'url(#inkClip)' }}
               aria-hidden

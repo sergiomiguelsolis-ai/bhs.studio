@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useRef } from 'react';
+import { heroCover } from '@/lib/heroCover';
 
 /**
  * Fondo de ondas rojas estilo "Unknown Pleasures": líneas horizontales apiladas,
@@ -66,6 +67,11 @@ export default function WaveBackground() {
     const bg = '#0A0A0A';
     function draw(now: number) {
       if (!running) return;
+      // el Hero fijo tapa toda la pantalla: no tiene caso dibujar debajo
+      if (!reduced && heroCover.active && heroCover.progress < 0.6) {
+        raf = requestAnimationFrame(draw);
+        return;
+      }
       const t = reduced ? 0 : now / 1000;
       mouse.sx += (mouse.x - mouse.sx) * 0.18;
       mouse.sy += (mouse.y - mouse.sy) * 0.18;

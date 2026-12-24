@@ -53,9 +53,11 @@ html.has-cursor * {
   opacity: 0.05;
   overflow: hidden;
 }
-.grain svg {
+.grain-tile {
   position: absolute;
   inset: -50%;
+  background-size: 160px 160px;
+  will-change: transform;
   animation: grain 0.8s steps(4) infinite;
 }
 @keyframes grain {
@@ -134,7 +136,7 @@ html.has-cursor * {
 
 @media (prefers-reduced-motion: reduce) {
   .echo-ghost, .odo-ghost, .hero-ink, .hero-echo-1, .hero-echo-2 { display: none !important; }
-  .grain svg, .foil-iridescent, .foil-red-flow, .wave-bar, .eq-bar, .float-y { animation: none !important; }
+  .grain-tile, .foil-iridescent, .foil-red-flow, .wave-bar, .eq-bar, .float-y { animation: none !important; }
 }
 
 /* Portada tipográfica cuando no hay portada de Spotify */
