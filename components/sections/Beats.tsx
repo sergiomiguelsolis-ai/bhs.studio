@@ -17,9 +17,8 @@ const PREVIEW = 60; // segundos de vista previa (duración de los MP3)
 const money = (n: number) => `$${n.toLocaleString('es-MX')}`;
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 type Item = (typeof beats.items)[number];
-const priceOf = (b: Item) => (b.price != null ? money(b.price) : beats.priceRange);
+const priceOf = (b: Item) => money(b.price);
 const meta = (b: Item) => [b.genre, b.bpm ? `${b.bpm} BPM` : null, b.key].filter(Boolean).join(' · ');
-const N = beats.items.length;
 
 function Cover({ src, className = '' }: { src: string; className?: string }) {
   // portada provisional: foto del estudio en duotono rojo/negro
@@ -47,7 +46,8 @@ function PlayIcon({ on, className = 'h-4 w-4' }: { on: boolean; className?: stri
  * Repisa de CDs deslizable. La posición es continua (0 … N-1); al soltar se acomoda en el
  * disco más cercano (con inercia). Todo se mueve con transform en rAF, sin re-render de React.
  */
-function Shelf({ active, onActive }: { active: number; onActive: (i: number) => void }) {
+function Shelf({ items, active, onActive }: { items: Item[]; active: number; onActive: (i: number) => void }) {
+  const N = items.length;
   const shelf = useRef<HTMLDivElement>(null);
   const cases = useRef<(HTMLDivElement | null)[]>([]);
   const pos = useRef(active);
@@ -71,7 +71,7 @@ function Shelf({ active, onActive }: { active: number; onActive: (i: number) => 
       last.current = r;
       onActive(r);
     }
-  }, [onActive]);
+  }, [onActive, N]);
 
   const animate = useCallback(() => {
     cancelAnimationFrame(raf.current);
@@ -178,9 +178,9 @@ function Shelf({ active, onActive }: { active: number; onActive: (i: number) => 
           if (e.key === 'ArrowRight') go(1);
         }}
       >
-        {beats.items.map((b, i) => (
+        {items.map((b, i) => (
           <div
-            key={i}
+            key={b.name + i}
             id={`bt-case-${i}`}
             role="option"
             aria-selected={i === active}
@@ -201,11 +201,17 @@ function Shelf({ active, onActive }: { active: number; onActive: (i: number) => 
         <button type="button" onClick={() => go(-1)} disabled={active === 0} aria-label="Beat anterior" className="flex h-10 w-10 items-center justify-center rounded-full border border-light/30 text-light transition-opacity hover:border-light disabled:opacity-30">
           ←
         </button>
-        <div className="flex gap-2" aria-hidden>
-          {beats.items.map((_, i) => (
-            <span key={i} className={`h-1.5 rounded-full transition-all duration-300 ${i === active ? 'w-6 bg-red' : 'w-1.5 bg-light/30'}`} />
-          ))}
-        </div>
+        {N <= 12 ? (
+          <div className="flex gap-2" aria-hidden>
+            {items.map((_, i) => (
+              <span key={i} className={`h-1.5 rounded-full transition-all duration-300 ${i === active ? 'w-6 bg-red' : 'w-1.5 bg-light/30'}`} />
+            ))}
+          </div>
+        ) : (
+          <span className="mono w-16 text-center text-light/70" aria-hidden>
+            {active + 1} / {N}
+          </span>
+        )}
         <button type="button" onClick={() => go(1)} disabled={active === N - 1} aria-label="Beat siguiente" className="flex h-10 w-10 items-center justify-center rounded-full border border-light/30 text-light transition-opacity hover:border-light disabled:opacity-30">
           →
         </button>
@@ -218,7 +224,11 @@ export default function Beats() {
   const ref = useRef<HTMLElement>(null);
   const info = useRef<HTMLDivElement>(null);
   const barRef = useRef<HTMLSpanElement>(null);
-  const [active, setActive] = useState(Math.floor((N - 1) / 2)); // disco al centro
+  const genres = ['Todos', ...Array.from(new Set(beats.items.map((b) => b.genre)))];
+  const [genre, setGenre] = useState('Todos');
+  const list = beats.items.map((b, gi) => ({ ...b, gi })).filter((b) => genre === 'Todos' || b.genre === genre);
+  const N = list.length;
+  const [active, setActive] = useState(Math.floor((N - 1) / 2)); // disco al centro (índice dentro de la lista filtrada)
   const [playing, setPlaying] = useState<number | null>(null);
   const [current, setCurrent] = useState<number | null>(null); // último beat elegido (queda en el reproductor)
   const [elapsed, setElapsed] = useState(0);
@@ -266,7 +276,6 @@ export default function Beats() {
       setPlaying(null);
       return;
     }
-    if (sound && !sound.enabled) sound.set(true);
     sound?.preview(beats.items[i].audio, PREVIEW);
     started.current = performance.now();
     setElapsed(0);
@@ -275,11 +284,16 @@ export default function Beats() {
   };
 
   const now = current !== null ? beats.items[current] : null;
-  const sel = beats.items[active];
-  const selOn = playing === active;
+  const sel = list[Math.min(active, N - 1)];
+  const selOn = playing === sel.gi;
+  const pickGenre = (g: string) => {
+    const n = beats.items.filter((b) => g === 'Todos' || b.genre === g).length;
+    setGenre(g);
+    setActive(Math.floor((n - 1) / 2));
+  };
 
   return (
-    <section ref={ref} id="beats" className="relative z-10 pb-40">
+    <section ref={ref} id="beats" className="relative z-10 overflow-x-clip pb-40">
       {/* encabezado */}
       <header className="flex items-center justify-between px-5 py-5 md:px-12">
         <div className="flex items-center gap-3">
@@ -315,14 +329,14 @@ export default function Beats() {
             <div className="mt-5 flex flex-wrap items-center gap-3">
               <button
                 type="button"
-                onClick={() => toggle(active)}
+                onClick={() => toggle(sel.gi)}
                 aria-label={selOn ? `Pausar ${sel.name}` : `Escuchar ${sel.name}`}
                 className={`flex h-14 w-14 items-center justify-center rounded-full transition-transform hover:scale-105 ${selOn ? 'bg-red text-paper' : 'bg-paper text-ink'}`}
               >
                 <PlayIcon on={selOn} className="h-5 w-5" />
               </button>
-              <span className="whitespace-nowrap rounded-full border-2 border-red px-4 py-2 font-display text-[16px] text-light md:text-[18px]">
-                {priceOf(sel)} <span className="mono text-light/70">MXN</span>
+              <span className="whitespace-nowrap rounded-full border border-red/70 px-3 py-1.5 font-display text-[14px] text-light md:text-[16px]">
+                {priceOf(sel)} <span className="mono text-[9px] text-light/70">MXN</span>
               </span>
               <a
                 href={whatsappLink(whatsappMessages.beat(sel.name))}
@@ -336,7 +350,23 @@ export default function Beats() {
           </div>
         </div>
         <div className="order-1 md:order-2">
-          <Shelf active={active} onActive={onActive} />
+          {genres.length > 2 && (
+            <div className="mb-4 flex flex-wrap justify-center gap-2" role="tablist" aria-label="Filtrar por género">
+              {genres.map((g) => (
+                <button
+                  key={g}
+                  type="button"
+                  role="tab"
+                  aria-selected={genre === g}
+                  onClick={() => pickGenre(g)}
+                  className={`rounded-full border px-4 py-1.5 text-[14px] transition-colors ${genre === g ? 'border-red bg-red text-paper' : 'border-light/30 text-light hover:border-light'}`}
+                >
+                  {g}
+                </button>
+              ))}
+            </div>
+          )}
+          <Shelf key={genre} items={list} active={Math.min(active, N - 1)} onActive={onActive} />
         </div>
       </div>
 
@@ -344,44 +374,55 @@ export default function Beats() {
       <div className="mx-auto mt-14 max-w-[1280px] px-5 md:mt-20 md:px-12">
         <p className="mono mb-4 text-light/60">TODOS LOS BEATS</p>
         <ul className="flex flex-col gap-2">
-          {beats.items.map((b, i) => {
-            const on = playing === i;
+          {list.map((b, i) => {
+            const on = playing === b.gi;
             return (
               <li
-                key={i}
-                className={`bt-row grid grid-cols-[56px_auto_1fr] items-center gap-x-4 gap-y-3 rounded-2xl border p-3 transition-colors md:grid-cols-[72px_auto_1fr_auto_auto] md:gap-x-6 md:px-4 ${
-                  on ? 'border-red/70 bg-gradient-to-r from-red/35 to-red/5' : 'border-transparent hover:bg-surface/70'
+                key={b.gi}
+                className={`bt-row grid grid-cols-[52px_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-3 rounded-2xl border p-3 transition-colors md:grid-cols-[72px_minmax(0,1fr)_auto_auto_auto] md:gap-x-6 md:px-4 ${
+                  on ? 'border-red/70 bg-gradient-to-r from-red/35 to-red/5' : 'border-light/10 hover:bg-surface/70 md:border-transparent'
                 }`}
               >
                 <button type="button" onClick={() => setActive(i)} aria-label={`Ver ${b.name} en la repisa`} className="block">
-                  <Cover src={b.cover} className="aspect-square w-14 rounded-md md:w-[72px]" />
+                  <Cover src={b.cover} className="aspect-square w-[52px] rounded-md md:w-[72px]" />
                 </button>
+                <div className="min-w-0">
+                  <p className="truncate font-display text-[17px] text-light md:text-[22px]">{b.name}</p>
+                  <p className="mt-1 truncate text-[12px] text-light/60 md:text-[13px]">
+                    {meta(b)} · {b.ref}
+                  </p>
+                </div>
                 <button
                   type="button"
                   onClick={() => {
                     setActive(i);
-                    toggle(i);
+                    toggle(b.gi);
                   }}
                   aria-label={on ? `Pausar ${b.name}` : `Escuchar ${b.name}`}
-                  className="flex h-12 w-12 items-center justify-center rounded-full bg-paper text-ink transition-transform hover:scale-105"
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-paper text-ink transition-transform hover:scale-105 md:hidden"
                 >
                   <PlayIcon on={on} />
                 </button>
-                <div className="min-w-0">
-                  <p className="truncate font-display text-[18px] text-light md:text-[22px]">{b.name}</p>
-                  <p className="mono mt-1 truncate normal-case tracking-normal text-light/70">
-                    {meta(b)} · {b.ref}
-                  </p>
-                </div>
-                <div className="col-span-3 flex items-center justify-end gap-3 md:col-span-2">
-                  <span className="whitespace-nowrap rounded-full border-2 border-red px-4 py-2 font-display text-[16px] text-light md:text-[18px]">
-                    {priceOf(b)} <span className="mono text-light/70">MXN</span>
+                <div className="col-span-3 flex items-center justify-between gap-3 md:col-span-3 md:col-start-3 md:row-start-1 md:justify-end">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActive(i);
+                      toggle(b.gi);
+                    }}
+                    aria-label={on ? `Pausar ${b.name}` : `Escuchar ${b.name}`}
+                    className="hidden h-12 w-12 shrink-0 items-center justify-center rounded-full bg-paper text-ink transition-transform hover:scale-105 md:flex"
+                  >
+                    <PlayIcon on={on} />
+                  </button>
+                  <span className="whitespace-nowrap rounded-full border border-red/70 px-3 py-1.5 font-display text-[14px] text-light md:text-[16px]">
+                    {priceOf(b)} <span className="mono text-[9px] text-light/70">MXN</span>
                   </span>
                   <a
                     href={whatsappLink(whatsappMessages.beat(b.name))}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="whitespace-nowrap rounded-full bg-red px-6 py-3 font-display text-[15px] text-paper transition-transform hover:scale-105 md:text-[17px]"
+                    className="whitespace-nowrap rounded-full bg-red px-5 py-2.5 font-display text-[14px] text-paper transition-transform hover:scale-105 md:text-[16px]"
                   >
                     {beats.cta}
                   </a>

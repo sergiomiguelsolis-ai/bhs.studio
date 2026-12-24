@@ -1,10 +1,10 @@
 'use client';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { gsap, prefersReducedMotion } from '@/lib/gsap';
+import { gsap, ScrollTrigger, prefersReducedMotion } from '@/lib/gsap';
 import { quote } from '@/data/studio';
 import { whatsappLink } from '@/lib/whatsapp';
 
-type Ans = { songs: number; beat?: boolean; vocals?: boolean; mix?: boolean; content?: boolean };
+type Ans = { songs: number; beat?: boolean; mix?: boolean; content?: boolean };
 const money = (n: number) => '$' + n.toLocaleString('es-MX');
 
 /** Cálculo: suma de servicios sueltos, y si un paquete sale mejor, se recomienda el paquete. */
@@ -12,27 +12,27 @@ function calc(a: Ans) {
   const n = a.songs;
   const lines: { label: string; price: number }[] = [];
   if (a.beat) lines.push({ label: `Beat (desde) ×${n}`, price: quote.beatPrice * n });
-  if (a.vocals) lines.push({ label: `Capturación ×${n}`, price: quote.vocalsPrice * n });
+  lines.push({ label: `Capturación ×${n}`, price: quote.vocalsPrice * n }); // la sesión siempre es aquí
   if (a.mix) lines.push({ label: `Edición / Mezcla + Mastering ×${n}`, price: quote.mixPrice * n });
   const loose = lines.reduce((s, l) => s + l.price, 0);
   if (a.content) {
     if (n === 1) return { lines: [{ label: 'Paquete ARTISTA (todo + contenido)', price: quote.artistPrice }], total: quote.artistPrice, pack: 'ARTISTA', consult: false };
     return { lines, total: loose, pack: 'RELEASE', consult: true };
   }
-  if (a.beat && a.vocals && a.mix && quote.singlePrice * n < loose)
+  if (a.beat && a.mix && quote.singlePrice * n < loose)
     return { lines: [{ label: `Paquete SINGLE ×${n}`, price: quote.singlePrice * n }], total: quote.singlePrice * n, pack: 'SINGLE', consult: false, saved: loose - quote.singlePrice * n };
   return { lines, total: loose, pack: null as string | null, consult: false };
 }
 
 const STEPS = [
   { key: 'songs', q: '¿Cuántas canciones quieres grabar?' },
-  { key: 'beat', q: '¿Ya tienes beat?', yes: 'Sí, ya tengo', no: 'No, necesito uno' },
-  { key: 'vocals', q: '¿Ya grabaste las voces?', yes: 'Ya están grabadas', no: 'No, grabo aquí' },
-  { key: 'mix', q: '¿Necesitas mezcla y máster?', yes: 'Sí, que suene terminado', no: 'No, ya la tengo' },
+  { key: 'beat', q: '¿Cuentas con beat?', yes: 'Sí, ya tengo beat', no: 'No, necesito uno' },
+  { key: 'mix', q: '¿Quieres la edición, mezcla y máster aquí en el estudio?', yes: 'Sí, que quede terminada', no: 'No, solo grabar' },
   { key: 'content', q: '¿Quieres contenido para tu lanzamiento?', yes: 'Sí: portada, fotos, video y clips', no: 'Por ahora no' },
 ] as const;
 
 export default function Quote() {
+  const [open, setOpen] = useState(false);
   const [step, setStep] = useState(0);
   const [a, setA] = useState<Ans>({ songs: 1 });
   const [songs, setSongs] = useState(1);
@@ -50,15 +50,32 @@ export default function Quote() {
     gsap.to(shown.current, { v: r.total, duration: 0.7, ease: 'power3.out', onUpdate: () => { el.textContent = money(Math.round(shown.current.v)); } });
   }, [r.total]);
 
+  // cualquier botón que lleve a #cotizador (p. ej. "RESERVA TU SESIÓN" del Hero) lo abre directo
+  useEffect(() => {
+    const onClick = (e: MouseEvent) => {
+      if ((e.target as HTMLElement).closest('a[href="#cotizador"]')) setOpen(true);
+    };
+    document.addEventListener('click', onClick);
+    if (location.hash === '#cotizador') setOpen(true);
+    return () => document.removeEventListener('click', onClick);
+  }, []);
+
+  // al abrir cambia la altura de la página: recalcular las animaciones de scroll de abajo
+  useEffect(() => {
+    if (!open) return;
+    const id = requestAnimationFrame(() => ScrollTrigger.refresh());
+    return () => cancelAnimationFrame(id);
+  }, [open]);
+
   // cada pregunta entra desde abajo
   useEffect(() => {
-    if (prefersReducedMotion() || !box.current) return;
+    if (!open || prefersReducedMotion() || !box.current) return;
     gsap.fromTo(box.current.children, { y: 18, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6, ease: 'expo.out', stagger: 0.05 });
-  }, [step]);
+  }, [step, open]);
 
   const answer = (key: string, val: boolean | number) => {
     // "sí, ya tengo" significa que NO se cobra ese servicio
-    const needs = key === 'beat' || key === 'vocals' ? !val : val;
+    const needs = key === 'beat' ? !val : val;
     setA((p) => ({ ...p, [key]: key === 'songs' ? val : needs }));
     setStep((s) => s + 1);
   };
@@ -68,14 +85,34 @@ export default function Quote() {
     `Hola, quiero grabar en Beach House Studio. Mi cotización:`,
     `• Canciones: ${a.songs}`,
     `• Beat: ${a.beat ? 'necesito' : 'ya tengo'}`,
-    `• Voces: ${a.vocals ? 'grabar en el estudio' : 'ya grabadas'}`,
-    `• Mezcla y máster: ${a.mix ? 'sí' : 'no'}`,
+    `• Grabación de voces en el estudio`,
+    `• Edición, mezcla y máster: ${a.mix ? 'sí' : 'no'}`,
     `• Contenido: ${a.content ? 'sí' : 'no'}`,
     r.pack ? `• Paquete sugerido: ${r.pack}` : '',
     `Total estimado: ${r.consult ? money(r.total) + ' + contenido (a cotizar)' : money(r.total) + ' MXN'}`,
   ].filter(Boolean).join('\n');
 
   const pill = 'mono rounded-full border px-5 py-3 text-left transition-colors duration-300';
+
+  // Cerrado: un llamado a la acción grande; al picarle se abre el cotizador
+  if (!open)
+    return (
+      <div id="cotizador" className="mx-auto mt-24 max-w-[1400px] px-5 md:px-12">
+        <div className="relative overflow-hidden rounded-card border border-red/40 bg-gradient-to-br from-red/25 via-surface/80 to-surface/80 p-7 backdrop-blur md:p-14">
+          <p className="mono mb-4 text-red">{quote.eyebrow}</p>
+          <p className="max-w-[16ch] font-display text-[11vw] leading-[0.92] tracking-[-0.03em] text-light md:text-[5vw]">{quote.headline}</p>
+          <p className="mt-4 max-w-[46ch] text-[15px] text-light/70 md:text-[17px]">{quote.intro}</p>
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+            className="mt-8 inline-flex items-center rounded-full bg-red px-8 py-4 font-display text-[18px] text-paper shadow-[0_10px_40px_rgba(225,18,27,0.45)] transition-transform duration-300 hover:scale-105 md:text-[22px]"
+          >
+            {quote.open}
+          </button>
+        </div>
+      </div>
+    );
+
   return (
     <div id="cotizador" className="mx-auto mt-24 max-w-[1400px] px-5 md:px-12">
       <div className="grid grid-cols-1 gap-8 rounded-card border border-line bg-surface/80 p-6 backdrop-blur md:grid-cols-12 md:p-10">
@@ -108,6 +145,12 @@ export default function Quote() {
                   <div className="flex flex-wrap gap-3">
                     <button className={`${pill} border-[#444] text-light hover:border-red hover:bg-red`} onClick={() => answer(STEPS[step].key, true)}>{'yes' in STEPS[step] ? STEPS[step].yes : ''}</button>
                     <button className={`${pill} border-[#444] text-light hover:border-red hover:bg-red`} onClick={() => answer(STEPS[step].key, false)}>{'no' in STEPS[step] ? STEPS[step].no : ''}</button>
+                  </div>
+                )}
+                {STEPS[step].key === 'mix' && (
+                  <div className="mt-6 max-w-[60ch] rounded-2xl border border-line bg-night/60 p-4">
+                    <p className="mono mb-2 text-red">¿POR QUÉ SE COBRA APARTE?</p>
+                    <p className="text-[14px] leading-relaxed text-light/75">{quote.mixWhy}</p>
                   </div>
                 )}
                 {step > 0 && (

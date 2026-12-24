@@ -271,7 +271,7 @@ export const serviceDial: { eyebrow: string; hint: string; items: ServiceItem[] 
       name: 'Beat Production',
       icon: 'pads' as ServiceIcon,
       desc: 'Un beat hecho a la medida de tu canción, desde cero. Si traes uno de YouTube, lo rehacemos (remake) para que la canción sea 100% tuya; el remake se cobra aparte.',
-      price: '$500 – $1,000',
+      price: 'Desde $500',
       unit: 'MXN · SEGÚN EL BEAT',
       link: { label: 'VER CATÁLOGO DE BEATS →', href: 'beats' },
     },
@@ -299,7 +299,7 @@ export const serviceDial: { eyebrow: string; hint: string; items: ServiceItem[] 
   ],
 };
 
-/** (04) Catálogo de beats. MP3 de vista previa (60 s) en /public/audio/beats. */
+/** (04) Catálogo de beats. MP3 de vista previa (60 s) en /public/audio/beats. El orden es del más reciente al más viejo: la landing muestra los 3 primeros. */
 export type Beat = {
   name: string;
   genre: string;
@@ -307,8 +307,7 @@ export type Beat = {
   ref: string;
   bpm: number | null;
   key: string | null;
-  /** null = todavía sin precio fijo: se muestra el rango del servicio */
-  price: number | null;
+  price: number;
   audio: string | null;
   cover: string;
 };
@@ -316,16 +315,22 @@ export const beats = {
   eyebrow: 'CATÁLOGO · BEACH HOUSE STUDIO',
   headline: 'Escoge tu beat.',
   intro: 'Desliza los discos para escoger. Toca ▶ para escuchar y LO QUIERO para apartarlo por WhatsApp.',
-  priceRange: '$500 – $1,000',
   items: [
-    { name: 'Stpid', genre: 'West Coast Trap', ref: 'Shoreline Mafia type beat', bpm: null, key: null, price: null, audio: 'audio/beats/stpid.mp3', cover: 'images/galeria/sala-produccion.jpg' },
-    { name: 'Breakdown', genre: 'West Coast Trap', ref: 'Shoreline Mafia type beat', bpm: null, key: null, price: null, audio: 'audio/beats/breakdown.mp3', cover: 'images/galeria/productor-teclado.jpg' },
-    { name: 'Under', genre: 'West Coast Trap', ref: 'OhGeesy type beat', bpm: null, key: null, price: null, audio: 'audio/beats/under.mp3', cover: 'images/galeria/controlador.jpg' },
-    { name: '[Nombre del beat]', genre: 'Trap Latino', ref: 'Bryant Myers x Myke Towers type beat', bpm: null, key: null, price: null, audio: 'audio/beats/myers-towers.mp3', cover: 'images/galeria/cabina-voz.jpg' },
-    { name: 'West Coast', genre: 'West Coast Trap', ref: 'Shoreline Mafia type beat', bpm: null, key: null, price: null, audio: 'audio/beats/west-coast.mp3', cover: 'images/galeria/cabina-audifonos.jpg' },
+    { name: 'Stpid', genre: 'West Coast', ref: 'Shoreline Mafia type beat', bpm: null, key: null, price: 1000, audio: 'audio/beats/stpid.mp3', cover: 'images/galeria/sala-produccion.jpg' },
+    { name: 'Breakdown', genre: 'West Coast', ref: 'Shoreline Mafia type beat', bpm: null, key: null, price: 500, audio: 'audio/beats/breakdown.mp3', cover: 'images/galeria/productor-teclado.jpg' },
+    { name: 'Under', genre: 'West Coast', ref: 'OhGeesy type beat', bpm: null, key: null, price: 1000, audio: 'audio/beats/under.mp3', cover: 'images/galeria/controlador.jpg' },
+    { name: 'Medianoche', genre: 'Trap Latino', ref: 'Bryant Myers x Myke Towers type beat', bpm: null, key: null, price: 500, audio: 'audio/beats/myers-towers.mp3', cover: 'images/galeria/cabina-voz.jpg' },
+    { name: 'West Coast', genre: 'West Coast', ref: 'Shoreline Mafia type beat', bpm: null, key: null, price: 1000, audio: 'audio/beats/west-coast.mp3', cover: 'images/galeria/cabina-audifonos.jpg' },
   ] satisfies Beat[],
   note: 'Precios en MXN. [Explica qué incluye cada precio: p. ej. $500 uso no exclusivo, $1,000 exclusivo].',
   cta: 'LO QUIERO →',
+  /** Sección de la landing con los beats más recientes */
+  recent: {
+    eyebrow: 'BEATS DE LA CASA',
+    headline: 'Beats listos para grabar.',
+    intro: 'Producidos aquí por Mikky S. Escucha, escoge y apártalo por WhatsApp.',
+    all: 'VER TODO EL CATÁLOGO →',
+  },
 };
 
 export type Package = {
@@ -380,22 +385,26 @@ export const packages = {
       icon: 'headphones',
     },
   ] satisfies Package[],
-  extras: ['Capturación: $1,000', 'Beat: $500 – $1,000', 'Edición / Mezcla: $1,000', 'Mastering: $1,000', 'Cover Art: $500'],
+  extras: ['Capturación: $1,000', 'Beat: desde $500', 'Edición / Mezcla: $1,000', 'Mastering: $1,000', 'Cover Art: $500'],
   note: 'Precios en MXN. Servicios individuales disponibles por separado. Se aparta con [50]% de anticipo. [Política de cancelación].',
 };
 
 /** Cotizador: preguntas y precios. Los precios salen de packages.extras / items. */
 export const quote = {
-  eyebrow: 'COTIZADOR',
+  eyebrow: 'RESERVA TU SESIÓN',
   headline: 'Ya estoy listo, quiero grabar.',
-  intro: 'Contesta lo que ya tienes y lo que te falta. El precio se arma solo.',
+  intro: 'Unas preguntas rápidas y te damos el precio al momento. Lo confirmas por WhatsApp.',
+  open: 'QUIERO GRABAR →',
   beatPrice: 500, // desde; el precio final depende del beat
-  vocalsPrice: 1000, // Capturación
+  vocalsPrice: 1000, // Capturación (siempre incluida: la sesión es aquí)
   mixPrice: 2000, // Edición / Mezcla ($1,000) + Mastering ($1,000)
   singlePrice: 3500,
   artistPrice: 5500,
   maxSongs: 8,
-  cta: 'ESTOY LISTO, QUIERO GRABAR →',
+  /** Por qué la edición, mezcla y máster se cobran aparte */
+  mixWhy:
+    'Grabar es capturar tu voz en la cabina. La edición, la mezcla y el máster son otro trabajo: horas después de la sesión limpiando, afinando y balanceando cada pista para que suene terminada. Por eso se cobran aparte: si prefieres, grabas aquí y la editas tú o alguien más, y solo pagas lo que usas.',
+  cta: 'RESERVAR POR WHATSAPP →',
   note: 'Precio estimado en MXN. Se confirma por WhatsApp.',
 };
 

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { gsap, ScrollTrigger, EASE, prefersReducedMotion, isMobile } from '@/lib/gsap';
 import { brand, hero, nav } from '@/data/studio';
 import { whatsappLink } from '@/lib/whatsapp';
+import { routes } from '@/lib/routes';
 import { bestZoomTarget } from '@/lib/solidPoint';
 import { InkGL, MAX_BLOBS, MAX_STRANDS, MAX_DROPS, MAX_LETTERS, type InkFrame } from '@/lib/inkGL';
 import { heroCover } from '@/lib/heroCover';
@@ -561,9 +562,12 @@ export default function Hero() {
                   <a href={n.href} className="hover:text-red">
                     {n.label}
                   </a>
-                  {i < nav.length - 1 && <span aria-hidden>·</span>}
+                  <span aria-hidden>·</span>
                 </span>
               ))}
+              <a href={routes.beats} className="text-red hover:underline">
+                BEATS ↗
+              </a>
             </nav>
           </div>
         </div>

@@ -169,5 +169,5 @@ export default function WaveBackground() {
     };
   }, []);
 
-  return <canvas ref={ref} aria-hidden className="pointer-events-none fixed inset-0 z-0" />;
+  return <canvas ref={ref} aria-hidden className="pointer-events-none fixed inset-0 z-0 opacity-[0.45]" />;
 }
