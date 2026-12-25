@@ -324,7 +324,7 @@ export const beats = {
     { name: 'Medianoche', genre: 'Trap Latino', ref: 'Bryant Myers x Myke Towers type beat', bpm: null, key: null, price: 500, audio: 'audio/beats/myers-towers.mp3', cover: 'images/galeria/cabina-voz.jpg' },
     { name: 'West Coast', genre: 'West Coast', ref: 'Shoreline Mafia type beat', bpm: null, key: null, price: 1000, audio: 'audio/beats/west-coast.mp3', cover: 'images/galeria/cabina-audifonos.jpg' },
   ] satisfies Beat[],
-  note: 'Precios en MXN. [Explica qué incluye cada precio: p. ej. $500 uso no exclusivo, $1,000 exclusivo].',
+  note: 'Precios en MXN. Escríbenos por WhatsApp para apartar tu beat.',
   cta: 'LO QUIERO →',
   /** Sección de la landing con los beats más recientes */
   recent: {
@@ -388,7 +388,7 @@ export const packages = {
     },
   ] satisfies Package[],
   extras: ['Capturación: $1,000', 'Beat: desde $500', 'Edición / Mezcla: $1,000', 'Mastering: $1,000', 'Cover Art: $500'],
-  note: 'Precios en MXN. Servicios individuales disponibles por separado. Se aparta con [50]% de anticipo. [Política de cancelación].',
+  note: 'Precios en MXN. Servicios individuales disponibles por separado.',
 };
 
 /** Cotizador: preguntas y precios. Los precios salen de packages.extras / items. */
