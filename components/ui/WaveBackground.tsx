@@ -26,6 +26,11 @@ export default function WaveBackground() {
     let seeds: number[][] = [];
 
     const resize = () => {
+      // en celular la barra del navegador cambia solo la altura: no se rehace el lienzo
+      // (se dibuja ya con la altura máxima para que no quede un hueco)
+      if (w && window.innerWidth === w && matchMedia('(pointer: coarse)').matches) {
+        if (window.innerHeight <= h) return;
+      }
       dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       w = window.innerWidth;
       h = window.innerHeight;
